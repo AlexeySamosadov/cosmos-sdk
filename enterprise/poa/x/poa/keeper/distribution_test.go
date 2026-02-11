@@ -1068,14 +1068,13 @@ func TestCalculateValidatorPendingFees(t *testing.T) {
 		require.True(t, result.IsZero())
 	})
 
-	t.Run("panics for zero total power", func(t *testing.T) {
+	t.Run("returns zero for zero total power", func(t *testing.T) {
 		unallocated := sdk.DecCoins{sdk.NewDecCoinFromDec("stake", math.LegacyNewDec(1000))}
 		validatorPower := int64(100)
 		totalPower := int64(0)
 
-		require.PanicsWithValue(t, "totalPower cannot be zero when calculating validator pending fees", func() {
-			calculateValidatorPendingFees(validatorPower, totalPower, unallocated)
-		})
+		result := calculateValidatorPendingFees(validatorPower, totalPower, unallocated)
+		require.True(t, result.IsZero())
 	})
 
 	t.Run("handles multiple denominations", func(t *testing.T) {

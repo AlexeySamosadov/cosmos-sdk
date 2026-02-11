@@ -530,6 +530,27 @@ func TestWithdrawableFeesQuery(t *testing.T) {
 		require.Error(t, err)
 	})
 
+	t.Run("does not panic when total power is zero with unallocated fees", func(t *testing.T) {
+		f := setupTest(t)
+
+		// Create a validator with zero power so total power is 0
+		opAddr, _ := createValidator(t, f, 1, 0)
+
+		// Add fees to fee collector so unallocated fees are non-zero
+		fees := sdk.NewCoins(sdk.NewInt64Coin("stake", 1000))
+		err := f.bankKeeper.MintCoins(f.ctx, authtypes.FeeCollectorName, fees)
+		require.NoError(t, err)
+
+		// This query must NOT panic. Before the fix, this would crash the node
+		// because calculateValidatorPendingFees panicked on totalPower == 0.
+		resp, err := f.poaKeeper.WithdrawableFees(f.ctx, &types.QueryWithdrawableFeesRequest{
+			OperatorAddress: opAddr,
+		})
+		require.NoError(t, err)
+		require.NotNil(t, resp)
+		require.True(t, resp.Fees.Fees.IsZero())
+	})
+
 	t.Run("correctly calculates with partial allocation", func(t *testing.T) {
 		f := setupTest(t)
 

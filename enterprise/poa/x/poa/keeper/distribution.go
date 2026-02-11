@@ -112,10 +112,10 @@ func (k *Keeper) getUnallocatedFees(ctx sdk.Context) (unallocated sdk.DecCoins, 
 // calculateValidatorPendingFees calculates a validator's share of unallocated fees.
 // Formula: unallocated * validator_power / total_power.
 // This is a helper function used by both CheckpointAllValidators and WithdrawableFees query.
-// Panics if totalPower == 0, as this indicates an invalid state.
+// Returns zero fees if totalPower is 0, since no fees can be distributed without voting power.
 func calculateValidatorPendingFees(validatorPower, totalPower int64, unallocated sdk.DecCoins) sdk.DecCoins {
 	if totalPower == 0 {
-		panic("totalPower cannot be zero when calculating validator pending fees")
+		return sdk.DecCoins{}
 	}
 
 	if validatorPower == 0 {
