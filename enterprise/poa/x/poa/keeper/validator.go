@@ -80,8 +80,16 @@ func (k *Keeper) UpdateValidator(ctx sdk.Context, consAddress sdk.ConsAddress, u
 		return err
 	}
 
-	// Update the full validator object (SetValidatorPower only updates power)
+	// Re-read the validator to preserve fee allocations that were updated by
+	// CheckpointAllValidators (called internally by SetValidatorPower).
+	// Without this, the stale existingValidator would overwrite checkpointed fees.
 	compositeKey := collections.Join(existingValidator.Power, consAddress.String())
+	freshValidator, err := k.validators.Get(ctx, compositeKey)
+	if err != nil {
+		return err
+	}
+	existingValidator.AllocatedFees = freshValidator.AllocatedFees
+
 	if err := k.validators.Set(ctx, compositeKey, existingValidator); err != nil {
 		return err
 	}
